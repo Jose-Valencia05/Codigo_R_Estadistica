@@ -1,0 +1,123 @@
+---
+title: "Análisis de ANOVA: Rendimiento Biomecánico (Diseño en Bloques)"
+output: html_document
+date: "2026-05-21"
+---
+
+```{r setup, message=FALSE, warning=FALSE}
+# ======================================================================
+# FASE 1: INGESTIÓN DE INFRAESTRUCTURA Y ASIGNACIÓN DE MEMORIA
+# ======================================================================
+library(readxl)
+library(tidyverse)
+library(car)
+library(lmtest)
+library(nortest)
+library(grid)       
+library(gridExtra)  
+
+# Carga de la matriz de datos cruda
+df_imc <- read_excel("IMC.xlsx")
+```
+
+```{r}
+# ======================================================================
+# FASE 2: SANITIZACIÓN Y CONFIGURACIÓN DE TIPADO (GATEKEEPER)
+# ======================================================================
+df_imc <- df_imc %>%
+  # EL PARCHE MAESTRO: Renombramos la columna para quitar el espacio maldito
+  rename(Cat_IMC = `Cat IMC`) %>%
+  mutate(
+    # Ahora usamos el nombre seguro en todo el sistema
+    Cat_IMC = as.factor(Cat_IMC),
+    Comer = as.factor(Comer),
+    Ejercicio = factor(Ejercicio, levels = c("5M", "10M", "15M"))
+  )
+
+cat("Verificación de tipado en memoria RAM:\n")
+cat("- Variable Ejercicio:", class(df_imc$Ejercicio), "\n")
+cat("- Variable Cat_IMC:", class(df_imc$Cat_IMC), "\n")
+```
+
+```{r}
+# ======================================================================
+# FASE 3: DASHBOARD VISUAL DE DISPERSIÓN (TOPOLOGÍA BIOMECÁNICA)
+# ======================================================================
+plot_ejercicio <- ggplot(df_imc, aes(x = Ejercicio, y = Saltos, fill = Ejercicio)) +
+  geom_boxplot(alpha = 0.8, outlier.colour = "red", outlier.size = 3) +
+  scale_fill_brewer(palette = "Blues") +
+  labs(title = "1. Efecto del Calentamiento", x = "Tiempo", y = "Saltos") +
+  theme_minimal() + 
+  theme(legend.position = "none", plot.title = element_text(size = 10, face = "bold"))
+
+plot_comer <- ggplot(df_imc, aes(x = Comer, y = Saltos, fill = Comer)) +
+  geom_boxplot(alpha = 0.8, outlier.colour = "red", outlier.size = 3) +
+  scale_fill_brewer(palette = "Greens") +
+  labs(title = "2. Efecto de Ingesta Calórica", x = "Comió (S/N)", y = "Saltos") +
+  theme_minimal() + 
+  theme(legend.position = "none", plot.title = element_text(size = 10, face = "bold"))
+
+# Usamos el nuevo nombre Cat_IMC sin espacios
+plot_imc <- ggplot(df_imc, aes(x = Cat_IMC, y = Saltos, fill = Cat_IMC)) +
+  geom_boxplot(alpha = 0.8, outlier.colour = "red", outlier.size = 3) +
+  scale_fill_brewer(palette = "Oranges") +
+  labs(title = "3. Efecto de Masa Corporal", x = "Categoría IMC", y = "Saltos") +
+  theme_minimal() + 
+  theme(legend.position = "none", plot.title = element_text(size = 10, face = "bold"))
+
+grid.arrange(plot_ejercicio, plot_comer, plot_imc, ncol = 3,
+             top = textGrob("Auditoría de Dispersión Biomecánica", 
+                            gp = gpar(fontsize = 14, fontface = "bold")))
+```
+
+```{r}
+# ======================================================================
+# FASE 4: ANÁLISIS DE CAUSALIDAD (DISEÑO EN BLOQUES COMPLETAMENTE AL AZAR)
+# ======================================================================
+cat("\n======================================================\n")
+cat("ANOVA MULTIDIMENSIONAL: SALTOS ~ EJERCICIO + CAT_IMC\n")
+cat("======================================================\n")
+
+anova_bloqueado <- aov(Saltos ~ Ejercicio + Cat_IMC, data = df_imc)
+print(summary(anova_bloqueado))
+```
+
+
+```{r supuestos}
+# ======================================================================
+# FASE 5: VALIDACIÓN DEL POLÍGRAFO ESTADÍSTICO (SISTEMA BLOQUEADO)
+# ======================================================================
+residuos_bloques <- residuals(anova_bloqueado)
+
+cat("\n--- 1. NORMALIDAD (Anderson-Darling) ---\n")
+ad_test_bloques <- ad.test(residuos_bloques)
+print(ad_test_bloques)
+
+cat("\n--- 2. HOMOCEDASTICIDAD (Prueba de Levene) ---\n")
+# CORRECCIÓN DE AGRUPAMIENTO: Exigimos el cruce (*) para que el motor
+# calcule el Producto Cartesiano y defina las fronteras de los subgrupos.
+levene_bloques <- leveneTest(Saltos ~ Ejercicio * Cat_IMC, data = df_imc)
+print(levene_bloques)
+```
+
+```{r}
+# ======================================================================
+# FASE 6: RESOLUCIÓN POST-HOC (COMPARACIONES MÚLTIPLES DE TUKEY)
+# ======================================================================
+cat("\n--- COMPARACIONES MÚLTIPLES: TUKEY HSD ---\n")
+posthoc_bloques <- TukeyHSD(anova_bloqueado)
+print(posthoc_bloques)
+
+par(mar = c(5, 6, 4, 2))
+
+# PARCHE DE CLASE (ORIENTACIÓN A OBJETOS):
+# 1. Extraemos la matriz específica que queremos graficar
+tukey_limpio <- posthoc_bloques["Ejercicio"]
+# 2. Le inyectamos manualmente la herencia de clase que perdió al ser rebanada
+class(tukey_limpio) <- c("TukeyHSD", "list")
+
+# 3. El motor plot() ahora reconoce el ADN del objeto y dibuja sin fallar
+plot(tukey_limpio, col = "darkblue", las = 1,
+     main = "Efecto del Ejercicio (Ruido de IMC Cancelado)")
+```
+

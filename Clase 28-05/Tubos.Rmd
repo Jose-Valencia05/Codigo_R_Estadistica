@@ -3,8 +3,8 @@
 # EJERCICIO 3.2.1 - NIVELES DE PROTROMBINA (ANOVA de un factor)
 # -------------------------------------------------------------------------
 
-# 1. Crear el vector con los datos (Niveles de Protrombina)
-protrombina <- c(
+# 1. Crear el vector con los datos (Niveles de Recubrimiento)
+recubrimiento <- c(
   # Tratamiento 1
   56, 55, 62, 59, 60,
   # Tratamiento 2
@@ -16,21 +16,229 @@ protrombina <- c(
 )
 
 # 2. Crear la variable categórica (Factor) usando números romanos
-# Usamos rep() para repetir cada número romano 5 veces (ya que hay 5 ratas por grupo)
+# Usamos rep() para repetir cada número romano 5 veces (ya que hay 5 tubos por grupo)
 tratamiento <- factor(rep(c("I", "II", "III", "IV"), each = 5))
 
 # 3. Crear un Data Frame para organizar la información
-datos_ratas <- data.frame(Tratamiento = tratamiento, Protrombina = protrombina)
+datos_tubos <- data.frame(Tratamiento = tratamiento, Recubrimiento = recubrimiento)
 
 # Imprimir las primeras filas para verificar
-head(datos_ratas)
+head(datos_tubos)
 
 # 4. Ajustar el modelo ANOVA
 # Se evalúa si el nivel de Protrombina depende del Tratamiento
-modelo_anova <- aov(Protrombina ~ Tratamiento, data = datos_ratas)
+modelo_anova <- aov(Recubrimiento ~ Tratamiento, data = datos_tubos)
 
 # 5. Obtener y mostrar la tabla ANOVA
 cat("\n--- Tabla ANOVA (Análisis de Varianza) ---\n")
 summary(modelo_anova)
 ```
+```{r}
+# Extraemos los residuos
+residuos_tubos <- residuals(modelo_anova)
 
+# 1. Normalidad
+library(nortest)
+ad.test(residuos_tubos)
+
+# 2. Homocedasticidad (Igualdad de varianzas)
+library(car)
+leveneTest(Recubrimiento ~ Tratamiento, data = datos_tubos)
+```
+```{r}
+
+```
+
+```{r}
+# Instalar paquetes si no los tienes:
+install.packages(c("agricolae", "rstatix", "DescTools"))
+
+library(agricolae) # Excelente para diseños experimentales (LSD, Duncan, Scheffé)
+library(rstatix)   # Excelente para Games-Howell
+```
+```{r}
+# Prueba de Tukey
+#Calcula la diferencia honestamente significativa. Compara todos los pares de medias posibles buscando diferencias que superen el valor critico
+
+#Es la prueba más estandar equilibrada
+#Ideal cuando se tiene el mismo tamaño de muestra
+#Asume Homocedasticidad
+
+tukey_tubos <- TukeyHSD(modelo_anova)
+print(tukey_tubos)
+plot(tukey_tubos, col= "blue")
+```
+
+```{r}
+# Prueba LSD usando la librería agricolae
+lsd_tubos <- LSD.test(modelo_anova, "Tratamiento", p.adj = "none", console = TRUE)
+```
+```{r}
+# Prueba de Duncan usando agricolae
+duncan_tubos <- duncan.test(modelo_anova, "Tratamiento", console = TRUE)
+plot(duncan_tubos)
+```
+```{r}
+# Prueba de Scheffé usando agricolae
+scheffe_tubos <- scheffe.test(modelo_anova, "Tratamiento", console = TRUE)
+```
+```{r}
+# Corrección de Bonferroni (Viene en R Base)
+bonferroni_tubos <- pairwise.t.test(datos_tubos$Recubrimiento, 
+                                    datos_tubos$Tratamiento, 
+                                    p.adjust.method = "bonferroni")
+print(bonferroni_tubos)
+```
+```{r}
+# Prueba de Games-Howell usando rstatix
+gh_tubos <- games_howell_test(datos_tubos, Recubrimiento ~ Tratamiento)
+print(gh_tubos)
+```
+```{r}
+# =========================================================================
+# ANÁLISIS DE VARIANZA (ANOVA): RECUBRIMIENTO VS CONDUCTIVIDAD
+# =========================================================================
+
+# 1. Ingresamos los datos de Conductividad
+conductividad <- c(
+  # Recubrimiento I
+  56, 55, 62, 59, 60,
+  # Recubrimiento II
+  64, 61, 50, 55, 56,
+  # Recubrimiento III
+  45, 46, 45, 39, 43,
+  # Recubrimiento IV
+  42, 39, 45, 43, 41
+)
+
+# 2. Definimos los niveles del factor (Tipo de Recubrimiento)
+# Hay 4 tipos de recubrimiento, con 5 tubos evaluados por cada uno.
+recubrimiento <- factor(rep(c("I", "II", "III", "IV"), each = 5))
+
+# 3. Creamos el Data Frame
+datos_tubos <- data.frame(Recubrimiento = recubrimiento, Conductividad = conductividad)
+
+# 4. Ajustamos el modelo ANOVA
+# ¿La Conductividad depende del tipo de Recubrimiento?
+anova_tubos <- aov(Conductividad ~ Recubrimiento, data = datos_tubos)
+
+# 5. Visualizamos la tabla ANOVA
+cat("\n--- Tabla de Resultados ANOVA ---\n")
+summary(anova_tubos)
+
+# Opcional: Un gráfico de cajas (boxplot) para ver la diferencia visualmente en tu reporte
+boxplot(Conductividad ~ Recubrimiento, data = datos_tubos,
+        main = "Efecto del Recubrimiento en la Conductividad",
+        xlab = "Tipo de Recubrimiento", ylab = "Conductividad",
+        col = c("lightblue", "lightgreen", "lightpink", "lightyellow"))
+```
+#Dado que el valor $p$ obtenido en el Análisis de Varianza es menor al nivel de significancia del 0.05 ($p < 0.05$), se rechaza la hipótesis nula de igualdad de medias. Por lo tanto, se concluye con un 95% de confianza que el tipo de recubrimiento tiene una incidencia estadísticamente significativa sobre la conductividad de los tubos.
+```{r}
+# Cargar librería para gráficos avanzados
+library(ggplot2)
+
+# (Opcional) Re-creamos el dataframe por si lo corres en una celda separada
+conductividad <- c(56, 55, 62, 59, 60,
+                   64, 61, 50, 55, 56,
+                   45, 46, 45, 39, 43,
+                   42, 39, 45, 43, 41)
+recubrimiento <- factor(rep(c("I", "II", "III", "IV"), each = 5))
+datos_tubos <- data.frame(Recubrimiento = recubrimiento, Conductividad = conductividad)
+
+# Generar el diagrama de cajas
+boxplot_tubos <- ggplot(datos_tubos, aes(x = Recubrimiento, y = Conductividad, fill = Recubrimiento)) +
+  geom_boxplot(alpha = 0.8, outlier.colour = "red", outlier.size = 3) +
+  scale_fill_brewer(palette = "Set1") + # Paleta de colores distintiva
+  labs(title = "Efecto del Recubrimiento en la Conductividad de los Tubos",
+       x = "Tipo de Recubrimiento",
+       y = "Nivel de Conductividad") +
+  theme_minimal() +
+  theme(legend.position = "none", 
+        plot.title = element_text(face = "bold", hjust = 0.5, size = 14))
+
+# Mostrar el gráfico
+print(boxplot_tubos)
+```
+#Los Recubrimientos I y II actúan como promotores de alta conductividad, con medias superiores a 57. Por el contrario, los Recubrimientos III y IV actúan como aislantes o inhibidores relativos, limitando la conductividad a niveles promedio de 42-43.
+```{r}
+# Cargar librería para Duncan
+library(agricolae)
+
+# =========================================================================
+# CONTRASTES POST HOC: IDENTIFICACIÓN DE DIFERENCIAS ENTRE GRUPOS
+# =========================================================================
+
+# 1. Prueba de Tukey HSD (Diferencia Honestamente Significativa)
+cat("\n--- 1. PRUEBA POST HOC DE TUKEY ---\n")
+tukey_tubos <- TukeyHSD(anova_tubos)
+print(tukey_tubos)
+
+# Gráfico de los intervalos de confianza de Tukey
+# Si la línea cruza el cero, NO hay diferencia. Si no lo cruza, SÍ hay diferencia.
+par(mar = c(5, 6, 4, 2)) # Ajuste de márgenes para que se vean bien los nombres
+plot(tukey_tubos, col = "darkred", las = 1)
+
+
+# 2. Prueba de Duncan (Agrupación por letras)
+cat("\n--- 2. PRUEBA POST HOC DE DUNCAN ---\n")
+# El parámetro "group=TRUE" le dice a R que asigne letras a los grupos
+duncan_tubos <- duncan.test(anova_tubos, "Recubrimiento", group = TRUE, console = TRUE)
+
+# Visualización opcional de los grupos de Duncan
+plot(duncan_tubos, main = "Grupos Homogéneos de Duncan", 
+     xlab = "Tipo de Recubrimiento", ylab = "Conductividad", col = "steelblue")
+```
+#En el analisis de causalidad. El Analisis de Varizanza (ANOVA) se demostro que existe una incidencia significativa del tipo de recubrimiento sobre los niveles de conductividad p<0.05
+```{r}
+# =========================================================================
+# 1. COMPROBACIÓN DE SUPUESTOS DEL ANOVA 
+# =========================================================================
+# Extraemos los residuos de nuestro modelo previo
+residuos_tubos <- residuals(anova_tubos)
+
+# A) SUPUESTO DE NORMALIDAD (Prueba de Shapiro-Wilk)
+# Usamos Shapiro-Wilk porque nuestra muestra es pequeña (N = 20)
+cat("\n--- A) Prueba de Normalidad (Shapiro-Wilk) ---\n")
+print(shapiro.test(residuos_tubos))
+# Si p > 0.05, los residuos son normales.
+
+# B) SUPUESTO DE HOMOCEDASTICIDAD (Prueba de Levene)
+library(car)
+cat("\n--- B) Prueba de Homogeneidad de Varianzas (Levene) ---\n")
+print(leveneTest(Conductividad ~ Recubrimiento, data = datos_tubos))
+# Si p > 0.05, las varianzas son iguales en todos los grupos.
+
+# C) SUPUESTO DE INDEPENDENCIA (Prueba de Durbin-Watson)
+library(lmtest)
+cat("\n--- C) Prueba de Independencia (Durbin-Watson) ---\n")
+print(dwtest(anova_tubos))
+# Si p > 0.05, no hay autocorrelación (los datos son independientes).
+```
+
+```{r}
+# =========================================================================
+# 3. TEST DE KRUSKAL-WALLIS Y POST-HOC NO PARAMÉTRICO
+# =========================================================================
+
+# 1. Aplicar la prueba global de Kruskal-Wallis
+cat("\n--- PRUEBA GLOBAL DE KRUSKAL-WALLIS ---\n")
+kw_tubos <- kruskal.test(Conductividad ~ Recubrimiento, data = datos_tubos)
+print(kw_tubos)
+
+# 2. Prueba Post-Hoc basada en rangos (Librería agricolae)
+# Esto nos dirá exactamente qué grupo afecta más, agrupándolos con letras
+library(agricolae)
+cat("\n--- POST-HOC DE KRUSKAL-WALLIS (Grupos y Rangos) ---\n")
+kw_posthoc <- kruskal(datos_tubos$Conductividad, datos_tubos$Recubrimiento, 
+                      group = TRUE, p.adj = "bonferroni", console = TRUE)
+
+# 3. Gráfico visual de los resultados no paramétricos
+plot(kw_posthoc, main = "Grupos por Kruskal-Wallis (Rangos)", 
+     xlab = "Tipo de Recubrimiento", ylab = "Suma de Rangos de Conductividad",
+     col = c("darkgreen", "forestgreen", "lightgreen", "yellowgreen"))
+```
+#Al someter los datos al Test de Kruskal-Wallis, se obtuvo un valor-p significativamente 
+
+#menor al nivel alfa de 0.05 (p < 0.05). 
+
+#En consecuencia, se rechaza la hipótesis nula de igualdad de rangos, lo que comprueba estadísticamente que el tipo de recubrimiento tiene un efecto determinante sobre la conductividad de los tubos, validando los resultados previos independientemente de la distribución de los datos.

@@ -1,0 +1,36 @@
+```{r}
+# -------------------------------------------------------------------------
+# EJERCICIO 3.2.1 - NIVELES DE PROTROMBINA (ANOVA de un factor)
+# -------------------------------------------------------------------------
+
+# 1. Crear el vector con los datos (Niveles de Protrombina)
+protrombina <- c(
+  # Tratamiento 1
+  56, 55, 62, 59, 60,
+  # Tratamiento 2
+  64, 61, 50, 55, 56,
+  # Tratamiento 3
+  45, 46, 45, 39, 43,
+  # Tratamiento 4
+  42, 39, 45, 43, 41
+)
+
+# 2. Crear la variable categórica (Factor) usando números romanos
+# Usamos rep() para repetir cada número romano 5 veces (ya que hay 5 ratas por grupo)
+tratamiento <- factor(rep(c("I", "II", "III", "IV"), each = 5))
+
+# 3. Crear un Data Frame para organizar la información
+datos_ratas <- data.frame(Tratamiento = tratamiento, Protrombina = protrombina)
+
+# Imprimir las primeras filas para verificar
+head(datos_ratas)
+
+# 4. Ajustar el modelo ANOVA
+# Se evalúa si el nivel de Protrombina depende del Tratamiento
+modelo_anova <- aov(Protrombina ~ Tratamiento, data = datos_ratas)
+
+# 5. Obtener y mostrar la tabla ANOVA
+cat("\n--- Tabla ANOVA (Análisis de Varianza) ---\n")
+summary(modelo_anova)
+```
+
